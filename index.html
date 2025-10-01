@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masterclass Interativa: Asma Brônquica v5 (Definitive Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #F9FAFB;
+            --bg-card: #FFFFFF;
+            --text-primary: #111827;
+            --text-secondary: #4B5563;
+            --primary: #1E40AF; /* Azul mais profundo */
+            --primary-dark: #1E3A8A;
+            --accent: #D97706; /* Laranja mais suave */
+            --accent-light: #FFFBEB;
+            --border-color: #E5E7EB;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+        html { font-size: 16px; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-main); 
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .card { 
+            background-color: var(--bg-card); 
+            border-radius: 1.25rem; 
+            border: 1px solid var(--border-color); 
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .side-nav a.active { 
+            color: var(--primary-dark); 
+            font-weight: 600; 
+            background-color: #EFF6FF; 
+            border-color: var(--primary); 
+        }
+        .side-nav a { 
+            border-left: 3px solid transparent; 
+            transition: all 0.2s ease-in-out; 
+        }
+        .side-nav a:hover:not(.active) {
+            background-color: #F3F4F6;
+            border-left-color: #9CA3AF;
+        }
+        
+        /* Interactive Anatomy */
+        .anatomy-layer { 
+            transition: all 0.3s ease; 
+            cursor: pointer; 
+            position: relative;
+        }
+        .anatomy-layer:hover::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: -2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--text-primary);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            z-index: 10;
+        }
+        .anatomy-container:hover .anatomy-layer:not(:hover) { 
+            opacity: 0.4; 
+        }
+        
+        /* Trigger Card Flip */
+        .flip-card { 
+            perspective: 1000px; 
+            height: 140px;
+        }
+        .flip-card-inner { 
+            position: relative; 
+            width: 100%; 
+            height: 100%; 
+            transition: transform 0.6s; 
+            transform-style: preserve-3d; 
+        }
+        .flip-card.flipped .flip-card-inner { 
+            transform: rotateY(180deg); 
+        }
+        .flip-card-front, .flip-card-back { 
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            -webkit-backface-visibility: hidden; 
+            backface-visibility: hidden; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: center;
+        }
+        .flip-card-back { 
+            transform: rotateY(180deg); 
+        }
+
+        /* Cascade Animation */
+        .cascade-element { 
+            position: absolute; 
+            transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        
+        /* General Fade-in */
+        .fade-in-on-scroll { 
+            opacity: 0; 
+            transform: translateY(20px); 
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out; 
+        }
+        .fade-in-on-scroll.visible { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+        
+        /* Custom styles for interactive elements */
+        .interactive-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .interactive-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.15);
+        }
+        .interactive-btn.secondary {
+            background: linear-gradient(135deg, var(--accent), #B45309);
+        }
+        
+        /* Progress indicator */
+        .progress-indicator {
+            height: 4px;
+            background-color: #E5E7EB;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 50;
+            transition: width 0.3s ease;
+        }
+        
+        /* Key term highlighting */
+        .key-term {
+            background: linear-gradient(120deg, var(--accent-light) 0%, var(--accent-light) 100%);
+            background-repeat: no-repeat;
+            background-size: 100% 0.3em;
+            background-position: 0 88%;
+            transition: background-size 0.25s ease-in;
+            padding: 0.1rem 0.2rem;
+            border-radius: 0.2rem;
+            font-weight: 500;
+        }
+        .key-term:hover {
+            background-size: 100% 88%;
+        }
+        
+        /* Info boxes */
+        .info-box {
+            border-left: 4px solid var(--primary);
+            background-color: #EFF6FF;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        .info-box.warning {
+            border-left-color: var(--warning);
+            background-color: #FEF3C7;
+        }
+        .info-box.danger {
+            border-left-color: var(--danger);
+            background-color: #FEF2F2;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+    <div class="progress-indicator" id="progressIndicator" style="width: 0%; background-color: var(--primary);"></div>
+    
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <header class="text-center py-16 md:py-20">
+            <h1 class="text-5xl md:text-6xl font-extrabold text-[var(--text-primary)] tracking-tight mb-4">A Asma Desvendada</h1>
+            <p class="text-lg md:text-xl mt-4 max-w-3xl mx-auto text-[var(--text-secondary)]">Uma masterclass interativa e definitiva sobre a asma brônquica.</p>
+            <div class="mt-8 flex justify-center">
+                <div class="inline-flex items-center bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-medium">
+                    <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd"></path>
+                    </svg>
+                    Conteúdo interativo - Clique para explorar
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-8 lg:gap-12">
+            <!-- Side Navigation -->
+            <aside class="lg:w-1/4 lg:sticky lg:top-8 self-start z-40">
+                <nav class="side-nav bg-white/70 backdrop-blur-sm p-4 rounded-xl border border-gray-200 shadow-sm">
+                    <h3 class="px-3 pb-2 text-sm font-semibold text-gray-400 uppercase tracking-wider">Explorar</h3>
+                    <div class="flex flex-row flex-wrap lg:flex-col gap-1">
+                        <a href="#caso-clinico" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Caso Clínico</a>
+                        <a href="#anatomia" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Anatomia Interativa</a>
+                        <a href="#crise" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">A Crise Asmática</a>
+                        <a href="#cascata-alergica" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Cascata Alérgica</a>
+                        <a href="#gatilhos" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Gatilhos Comuns</a>
+                        <a href="#sintomas" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Sintomas e Sinais</a>
+                        <a href="#diagnostico" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Diagnóstico</a>
+                        <a href="#tratamento" class="px-3 py-2 text-sm md:text-base font-medium rounded-md">Tratamento</a>
+                    </div>
+                </nav>
+                
+                <!-- Quick Stats -->
+                <div class="mt-6 card p-4">
+                    <h3 class="font-semibold text-[var(--text-primary)] mb-2">Asma em Números</h3>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span>Prevalência mundial:</span>
+                            <span class="font-medium">~262 milhões</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Mortes anuais:</span>
+                            <span class="font-medium">~461.000</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Mais comum em:</span>
+                            <span class="font-medium">Crianças</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="w-full lg:w-3/4 min-w-0">
+                <div class="space-y-12">
+                    
+                    <section id="caso-clinico" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Ponto de Partida: O Caso Clínico</h2>
+                        <p>Paciente feminina, 8 anos, com <span class="key-term">tosse e dispneia</span>. Os sintomas <span class="key-term">pioram drasticamente durante a madrugada</span>. O exame físico revela taquipneia (FR 35), taquicardia (FC 110), <span class="key-term">saturação de O₂ em 92%</span> e sibilância difusa. A hipótese principal firma-se: <span class="key-term">Asma Brônquica</span>.</p>
+                        
+                        <div class="info-box mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Nota Clínica:</strong> A piora noturna é característica da asma e está relacionada com o ritmo circadiano e a maior exposição a alérgenos no ambiente doméstico.
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="anatomia" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                         <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Anatomia Interativa da Via Aérea</h2>
+                        <p>Passe o mouse sobre as camadas do brônquio para explorar a sua estrutura. Cada camada desempenha um papel vital na respiração - e na asma.</p>
+                        <div class="mt-6 h-80 w-full flex flex-col md:flex-row items-center justify-center gap-8">
+                            <div class="relative w-72 h-72 anatomy-container">
+                                <div class="anatomy-layer absolute inset-0 rounded-full bg-blue-100 border-2 border-blue-300" data-label="Cartilagem e Adventícia"></div>
+                                <div class="anatomy-layer absolute inset-6 rounded-full bg-pink-200 border-2 border-pink-400" data-label="Músculo Liso"></div>
+                                <div class="anatomy-layer absolute inset-14 rounded-full bg-orange-100 border-2 border-orange-300" data-label="Submucosa e Glândulas"></div>
+                                <div class="anatomy-layer absolute inset-24 rounded-full bg-teal-100 border-2 border-teal-300" data-label="Epitélio e Lâmina Própria"></div>
+                                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <div id="anatomy-label-box" class="bg-[var(--text-primary)] text-white font-semibold text-sm rounded-md px-3 py-1 transition-opacity duration-300 opacity-0"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Anatomy Legend -->
+                            <div class="bg-gray-50 p-4 rounded-lg w-full md:w-64">
+                                <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Camadas Brônquicas</h3>
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-center">
+                                        <div class="w-3 h-3 bg-blue-100 border border-blue-300 rounded-full mr-2"></div>
+                                        <span>Cartilagem e Adventícia</span>
+                                    </li>
+                                    <li class="flex items-center">
+                                        <div class="w-3 h-3 bg-pink-200 border border-pink-400 rounded-full mr-2"></div>
+                                        <span>Músculo Liso</span>
+                                    </li>
+                                    <li class="flex items-center">
+                                        <div class="w-3 h-3 bg-orange-100 border border-orange-300 rounded-full mr-2"></div>
+                                        <span>Submucosa e Glândulas</span>
+                                    </li>
+                                    <li class="flex items-center">
+                                        <div class="w-3 h-3 bg-teal-100 border border-teal-300 rounded-full mr-2"></div>
+                                        <span>Epitélio e Lâmina Própria</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="crise" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">A Crise Asmática: Uma Transformação</h2>
+                        <p>A crise asmática é definida pela tríade: <span class="key-term">broncoconstrição</span>, <span class="key-term">edema</span> e <span class="key-term">hipersecreção de muco</span>. Use o botão para alternar entre o estado normal e o de crise.</p>
+                        
+                        <div class="info-box warning mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-amber-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Atenção:</strong> A broncoconstrição é o componente mais rapidamente reversível da crise, respondendo bem aos broncodilatadores de ação rápida.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="crisis-container" class="mt-6 flex flex-col items-center">
+                             <div class="w-64 h-64 relative">
+                                <div id="crisis-muscle" class="absolute inset-0 rounded-full border-[20px] border-pink-400 bg-pink-100 transition-all duration-500"></div>
+                                <div id="crisis-lumen" class="absolute inset-10 rounded-full bg-white transition-all duration-500 flex items-center justify-center">
+                                    <span class="text-sm font-semibold text-gray-600">Lúmen</span>
+                                </div>
+                                <div id="crisis-mucus" class="absolute inset-16 rounded-full bg-yellow-300 opacity-0 scale-50 transition-all duration-500 flex items-center justify-center">
+                                    <span class="text-xs font-semibold">Muco</span>
+                                </div>
+                             </div>
+                             
+                             <div id="crisis-status" class="mt-4 text-center">
+                                 <p class="font-semibold text-[var(--text-primary)]">Estado: <span id="status-text">Normal</span></p>
+                                 <p class="text-sm mt-1" id="status-description">Via aérea com diâmetro normal, permitindo livre passagem de ar.</p>
+                             </div>
+                             
+                             <button id="toggle-crisis" class="mt-6 interactive-btn">Simular Crise</button>
+                        </div>
+                    </section>
+
+                     <section id="cascata-alergica" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">A Cascata Alérgica Animada</h2>
+                        <p>A reação alérgica é uma sequência precisa. Avance para ver a animação de cada fase, desde a sensibilização à resposta tardia.</p>
+                        
+                        <div class="info-box mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Nota Imunológica:</strong> A sensibilização inicial pode ocorrer anos antes do aparecimento dos primeiros sintomas clínicos de asma.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 h-[400px] relative bg-gray-50 rounded-lg p-4 overflow-hidden border border-gray-200" id="cascade-stage"></div>
+                        <div class="flex justify-between items-center mt-4">
+                            <button id="prev-cascade" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Anterior</button>
+                            <span id="cascade-indicator" class="font-semibold text-center text-[var(--text-primary)]"></span>
+                            <button id="next-cascade" class="bg-[var(--primary)] text-white font-bold py-2 px-4 rounded-lg hover:bg-[var(--primary-dark)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Próximo</button>
+                        </div>
+                    </section>
+                    
+                    <section id="gatilhos" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                         <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Gatilhos Comuns da Asma</h2>
+                         <p>Diversos fatores podem desencadear uma crise. Clique nos cartões para explorar alguns dos gatilhos mais comuns.</p>
+                         
+                         <div class="info-box warning mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-amber-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Identificação de Gatilhos:</strong> O reconhecimento e a evitação dos gatilhos individuais são fundamentais para o controle da asma.
+                                </div>
+                            </div>
+                         </div>
+                         
+                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+                            <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-teal-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-teal-200">
+                                        <svg class="w-8 h-8 mb-2 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                        </svg>
+                                        Pólen e Ácaros
+                                    </div>
+                                    <div class="flip-card-back bg-teal-200 p-4 flex items-center justify-center text-center text-sm border border-teal-300">
+                                        Alérgenos inalatórios são a causa mais comum da asma alérgica. O controle ambiental é essencial.
+                                    </div>
+                                </div>
+                            </div>
+                             <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-blue-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-blue-200">
+                                        <svg class="w-8 h-8 mb-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                                        </svg>
+                                        Ar Frio e Seco
+                                    </div>
+                                    <div class="flip-card-back bg-blue-200 p-4 flex items-center justify-center text-center text-sm border border-blue-300">
+                                        A mudança de temperatura pode irritar as vias aéreas, causando broncoconstrição. Umidificadores podem ajudar.
+                                    </div>
+                                </div>
+                            </div>
+                             <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-orange-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-orange-200">
+                                        <svg class="w-8 h-8 mb-2 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                        </svg>
+                                        Exercício Físico
+                                    </div>
+                                    <div class="flip-card-back bg-orange-200 p-4 flex items-center justify-center text-center text-sm border border-orange-300">
+                                        A respiração rápida de ar mais frio e seco pode desencadear a crise. O uso de broncodilatador antes do exercício é preventivo.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-purple-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-purple-200">
+                                        <svg class="w-8 h-8 mb-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path>
+                                        </svg>
+                                        Infecções Virais
+                                    </div>
+                                    <div class="flip-card-back bg-purple-200 p-4 flex items-center justify-center text-center text-sm border border-purple-300">
+                                        Resfriados e gripes podem desencadear crises, especialmente em crianças. A vacinação é uma medida preventiva importante.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-red-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-red-200">
+                                        <svg class="w-8 h-8 mb-2 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path>
+                                        </svg>
+                                        Fumaça e Poluição
+                                    </div>
+                                    <div class="flip-card-back bg-red-200 p-4 flex items-center justify-center text-center text-sm border border-red-300">
+                                        Irritantes químicos como fumaça de tabaco e poluentes atmosféricos podem agravar a inflamação das vias aéreas.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flip-card cursor-pointer" tabindex="0">
+                                <div class="flip-card-inner rounded-lg shadow-sm border border-gray-200">
+                                    <div class="flip-card-front bg-yellow-100 p-4 flex flex-col items-center justify-center text-center font-semibold border border-yellow-200">
+                                        <svg class="w-8 h-8 mb-2 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        Estresse Emocional
+                                    </div>
+                                    <div class="flip-card-back bg-yellow-200 p-4 flex items-center justify-center text-center text-sm border border-yellow-300">
+                                        Ansiedade e estresse podem desencadear crises através de mecanismos neuroimunológicos. Técnicas de relaxamento são úteis.
+                                    </div>
+                                </div>
+                            </div>
+                         </div>
+                    </section>
+
+                    <section id="sintomas" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                         <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Sintomas e Sinais Clínicos</h2>
+                         <p>A tríade clássica - <span class="key-term">tosse</span>, <span class="key-term">dispneia</span> e <span class="key-term">sibilância</span> - é o resultado direto da obstrução das vias aéreas.</p>
+                         
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                             <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                 <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Sintomas Característicos</h3>
+                                 <ul class="space-y-2 text-sm">
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Tosse seca ou produtiva, geralmente noturna ou ao despertar</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Dificuldade respiratória (dispneia) com sensação de aperto no peito</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Sibilância (chiado) audível, especialmente na expiração</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Taquipneia (aumento da frequência respiratória)</span>
+                                     </li>
+                                 </ul>
+                             </div>
+                             
+                             <div class="p-4 bg-orange-50 rounded-lg border border-orange-200">
+                                 <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Fenómeno: Aprisionamento de Ar</h3>
+                                 <p class="text-sm mb-4">Na expiração, o brônquio estreitado dificulta a saída do ar, que fica aprisionado nos alvéolos, levando à hiperinsuflação pulmonar.</p>
+                                 <div id="air-trap-container" class="h-48 relative w-64 mx-auto flex flex-col items-center">
+                                     <div id="air-trap-bronchiole" class="w-4 h-24 bg-pink-300 rounded-b-lg transition-all duration-500 relative">
+                                         <div class="absolute -top-2 left-1/2 transform -translate-x-1/2 w-6 h-3 bg-pink-400 rounded-t-lg"></div>
+                                     </div>
+                                     <div id="air-trap-alveolus" class="w-32 h-32 bg-pink-200 rounded-full border-4 border-pink-300 -mt-2 transition-transform duration-500 flex items-center justify-center">
+                                         <span class="text-xs font-semibold text-pink-700">Alvéolo</span>
+                                     </div>
+                                 </div>
+                                 <button id="toggle-exhale" class="mt-4 interactive-btn secondary w-full">Simular Expiração</button>
+                             </div>
+                         </div>
+                    </section>
+                    
+                     <section id="diagnostico" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Diagnóstico Funcional</h2>
+                        <p>A espirometria é fundamental para o diagnóstico, mostrando um padrão obstrutivo caracterizado por uma redução na relação VEF1/CVF.</p>
+                        
+                        <div class="info-box mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Critério Diagnóstico:</strong> O diagnóstico de asma é confirmado quando a relação VEF1/CVF é menor que 0,7-0,8 (dependendo da idade) e há melhora significativa após broncodilatador (aumento de ≥12% no VEF1).
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 h-64"><canvas id="spirometryChart"></canvas></div>
+                        
+                        <div class="flex flex-wrap gap-2 justify-center mt-4">
+                            <button id="spirometry-normal" class="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300 transition-colors">Normal</button>
+                            <button id="spirometry-mild" class="px-3 py-1 text-sm bg-yellow-200 rounded hover:bg-yellow-300 transition-colors">Obstrução Leve</button>
+                            <button id="spirometry-moderate" class="px-3 py-1 text-sm bg-orange-200 rounded hover:bg-orange-300 transition-colors">Obstrução Moderada</button>
+                            <button id="spirometry-severe" class="px-3 py-1 text-sm bg-red-200 rounded hover:bg-red-300 transition-colors">Obstrução Grave</button>
+                        </div>
+                    </section>
+
+                     <section id="tratamento" class="content-section card p-6 md:p-8 fade-in-on-scroll">
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-4">Mecanismo de Ação do Tratamento</h2>
+                        <p>Os broncodilatadores (agonistas β2) atuam relaxando a musculatura lisa das vias aéreas. Clique para ver a animação.</p>
+                        
+                        <div class="info-box mt-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                </svg>
+                                <div>
+                                    <strong>Terapia Combinada:</strong> O tratamento da asma geralmente inclui medicamentos de controle (corticosteroides inalatórios) para reduzir a inflamação e medicamentos de alívio (broncodilatadores) para crises agudas.
+                                </div>
+                            </div>
+                        </div>
+                         
+                         <div class="mt-6 p-6 bg-green-50 rounded-lg border border-green-200">
+                             <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Animação: Relaxamento Muscular</h3>
+                             <div id="drug-container" class="h-48 relative w-full mx-auto flex flex-col md:flex-row items-center justify-center gap-4">
+                                <div class="text-center order-2 md:order-1">
+                                    <div id="drug-molecule" class="w-8 h-8 bg-blue-400 rounded-full transition-all duration-500 mx-auto shadow-md"></div>
+                                    <p class="text-xs mt-1 font-medium">Agonista β2</p>
+                                </div>
+                                <div id="drug-muscle" class="w-40 h-16 bg-pink-300 rounded-full relative flex items-center justify-center transition-all duration-500 order-1 md:order-2 shadow-md">
+                                    <div id="drug-receptor" class="w-8 h-8 bg-pink-500 rounded-full transition-all duration-300 flex items-center justify-center">
+                                        <span class="text-white text-xs font-bold">β2</span>
+                                    </div>
+                                    <span class="absolute -bottom-6 text-xs font-medium">Músculo Liso Brônquico</span>
+                                </div>
+                                <div class="text-center order-3">
+                                    <div class="w-8 h-8 bg-green-400 rounded-full mx-auto opacity-50"></div>
+                                    <p class="text-xs mt-1 text-gray-500">AMPc</p>
+                                </div>
+                             </div>
+                             <div class="mt-4 text-center">
+                                 <p id="drug-explanation" class="text-sm">Clique no botão para ver como o agonista β2 se liga ao receptor, ativando a adenilato ciclase e aumentando o AMPc, o que resulta no relaxamento do músculo liso.</p>
+                             </div>
+                             <button id="activate-drug" class="mt-4 interactive-btn w-full md:w-auto">Ativar Fármaco</button>
+                         </div>
+                         
+                         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                 <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Medicamentos de Controle</h3>
+                                 <ul class="text-sm space-y-1">
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Corticosteroides inalatórios (ex: budesonida, fluticasona)</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Broncodilatadores de longa ação (ex: salmeterol, formoterol)</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Antileucotrienos (ex: montelucaste)</span>
+                                     </li>
+                                 </ul>
+                             </div>
+                             
+                             <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                                 <h3 class="font-semibold mb-2 text-[var(--text-primary)]">Medicamentos de Alívio</h3>
+                                 <ul class="text-sm space-y-1">
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-green-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Broncodilatadores de curta ação (ex: salbutamol, fenoterol)</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-green-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Anticolinérgicos (ex: ipratrópio)</span>
+                                     </li>
+                                     <li class="flex items-start">
+                                         <svg class="w-4 h-4 text-green-600 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                         </svg>
+                                         <span>Corticosteroides sistêmicos (em crises graves)</span>
+                                     </li>
+                                 </ul>
+                             </div>
+                         </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+        
+        <footer class="py-8 mt-12 text-center text-sm text-gray-500 border-t border-gray-200">
+            <p>Masterclass Interativa: Asma Brônquica - Versão 5.0 (Definitive Edition)</p>
+            <p class="mt-2">Desenvolvido para fins educacionais. Consulte um médico para diagnóstico e tratamento.</p>
+        </footer>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- Progress Indicator ---
+        const progressIndicator = document.getElementById('progressIndicator');
+        function updateProgressIndicator() {
+            const windowHeight = window.innerHeight;
+            const documentHeight = document.documentElement.scrollHeight - windowHeight;
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const scrollPercent = (scrollTop / documentHeight) * 100;
+            progressIndicator.style.width = scrollPercent + '%';
+        }
+        window.addEventListener('scroll', updateProgressIndicator);
+        updateProgressIndicator();
+
+        // --- Observer for fade-in & chart animations ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    if (entry.target.id === 'diagnostico' && spirometryChart) {
+                        spirometryChart.reset();
+                        spirometryChart.update();
+                    }
+                }
+            });
+        }, { threshold: 0.2 });
+        document.querySelectorAll('.fade-in-on-scroll').forEach(el => observer.observe(el));
+
+        // --- Side Navigation Active State ---
+        const sections = document.querySelectorAll('.content-section');
+        const navLinks = document.querySelectorAll('.side-nav a');
+        const updateActiveNav = () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (window.scrollY >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').substring(1) === current) {
+                    link.classList.add('active');
+                }
+            });
+        };
+        window.addEventListener('scroll', updateActiveNav);
+        updateActiveNav();
+
+        // --- Interactive Anatomy ---
+        const anatomyLayers = document.querySelectorAll('.anatomy-layer');
+        const anatomyLabelBox = document.getElementById('anatomy-label-box');
+        anatomyLayers.forEach(layer => {
+            layer.addEventListener('mouseenter', () => {
+                anatomyLabelBox.textContent = layer.dataset.label;
+                anatomyLabelBox.classList.remove('opacity-0');
+            });
+            layer.addEventListener('mouseleave', () => {
+                anatomyLabelBox.classList.add('opacity-0');
+            });
+        });
+
+        // --- Crisis Simulation ---
+        const toggleCrisisBtn = document.getElementById('toggle-crisis');
+        const statusText = document.getElementById('status-text');
+        const statusDescription = document.getElementById('status-description');
+        
+        toggleCrisisBtn.addEventListener('click', (e) => {
+            const isCrisis = e.target.classList.toggle('in-crisis');
+            document.getElementById('crisis-muscle').style.borderWidth = isCrisis ? '40px' : '20px';
+            document.getElementById('crisis-lumen').classList.toggle('inset-20', isCrisis);
+            document.getElementById('crisis-lumen').classList.toggle('inset-10', !isCrisis);
+            document.getElementById('crisis-mucus').classList.toggle('opacity-70', isCrisis);
+            document.getElementById('crisis-mucus').classList.toggle('scale-100', isCrisis);
+            
+            if (isCrisis) {
+                statusText.textContent = 'Crise Asmática';
+                statusDescription.textContent = 'Broncoconstrição, edema da mucosa e hipersecreção de muco reduzem drasticamente o calibre da via aérea.';
+                toggleCrisisBtn.textContent = 'Reverter para Normal';
+            } else {
+                statusText.textContent = 'Normal';
+                statusDescription.textContent = 'Via aérea com diâmetro normal, permitindo livre passagem de ar.';
+                toggleCrisisBtn.textContent = 'Simular Crise';
+            }
+        });
+
+        // --- Allergic Cascade ---
+        const cascadeStage = document.getElementById('cascade-stage');
+        const prevCascade = document.getElementById('prev-cascade');
+        const nextCascade = document.getElementById('next-cascade');
+        const cascadeIndicator = document.getElementById('cascade-indicator');
+        let cascadeStep = 0;
+        const cascadeSteps = [
+            {
+                name: "Fase 1: Sensibilização",
+                render: () => {
+                    cascadeStage.innerHTML = `
+                        <div id="c-allergen" class="cascade-element w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center text-[8px] font-bold shadow-md" style="top: 45%; left: 5%;">Alérgeno</div>
+                        <div id="c-apc" class="cascade-element w-24 h-24 bg-green-300 rounded-full flex items-center justify-center text-xs p-1 text-center font-medium shadow-md" style="top: 38%; left: 15%;">Célula Apresentadora de Antígeno</div>
+                        <div id="c-tcell" class="cascade-element w-20 h-20 bg-blue-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 15%; left: 60%;">Linfócito T</div>
+                        <div id="c-bcell" class="cascade-element w-20 h-20 bg-purple-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 65%; left: 60%;">Linfócito B</div>
+                        <div id="c-mast" class="cascade-element w-24 h-24 bg-orange-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 38%; opacity: 0; left: 85%;">Mastócito</div>
+                    `;
+                    setTimeout(() => {
+                        document.getElementById('c-allergen').style.left = '20%';
+                        setTimeout(() => {
+                           document.getElementById('c-apc').style.left = '35%';
+                           document.getElementById('c-tcell').style.border = '2px solid yellow';
+                           document.getElementById('c-bcell').style.border = '2px solid yellow';
+                           document.getElementById('c-mast').style.opacity = '1';
+                        }, 800);
+                    }, 200);
+                }
+            },
+            {
+                name: "Fase 2: Resposta Imediata",
+                render: () => {
+                     cascadeStage.innerHTML = `
+                        <div class="cascade-element w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center text-[8px] font-bold shadow-md" style="top: 45%; left: 30%;">Alérgeno</div>
+                        <div id="c-mast-active" class="cascade-element w-28 h-28 bg-orange-400 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 38%; left: 45%;">Mastócito Ativado</div>
+                     `;
+                     setTimeout(() => {
+                         const mast = document.getElementById('c-mast-active');
+                         mast.style.transform = 'scale(1.1)';
+                         for(let i=0; i<15; i++) {
+                             const mediator = document.createElement('div');
+                             mediator.className = 'cascade-element w-3 h-3 bg-red-500 rounded-full absolute';
+                             mediator.style.top = '50%'; 
+                             mediator.style.left = '52%';
+                             mediator.style.zIndex = '10';
+                             mast.appendChild(mediator);
+                             setTimeout(() => {
+                                 const angle = Math.random() * Math.PI * 2;
+                                 const distance = 50 + Math.random() * 100;
+                                 const x = Math.cos(angle) * distance;
+                                 const y = Math.sin(angle) * distance;
+                                 mediator.style.transform = `translate(${x}px, ${y}px)`;
+                                 mediator.style.opacity = '0';
+                             }, 50 * i);
+                         }
+                     }, 500);
+                }
+            },
+            {
+                name: "Fase 3: Resposta Tardia",
+                render: () => {
+                     cascadeStage.innerHTML = `
+                        <div class="cascade-element w-20 h-20 bg-red-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 20%; left: -20%;">Eosinófilo</div>
+                        <div class="cascade-element w-20 h-20 bg-indigo-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md" style="top: 55%; left: 110%;">Neutrófilo</div>
+                        <div class="cascade-element w-24 h-24 bg-orange-300 rounded-full flex items-center justify-center text-xs text-center font-medium shadow-md opacity-50" style="top: 38%; left: 45%;">Mastócito</div>
+                    `;
+                    setTimeout(() => {
+                        cascadeStage.children[0].style.left = '25%';
+                        cascadeStage.children[1].style.left = '60%';
+                    }, 200);
+                }
+            }
+        ];
+        function updateCascade() {
+            cascadeStage.innerHTML = '';
+            cascadeIndicator.textContent = cascadeSteps[cascadeStep].name;
+            cascadeSteps[cascadeStep].render();
+            prevCascade.disabled = cascadeStep === 0;
+            nextCascade.disabled = cascadeStep === cascadeSteps.length - 1;
+        }
+        nextCascade.addEventListener('click', () => { 
+            if(cascadeStep < cascadeSteps.length - 1) { 
+                cascadeStep++; 
+                updateCascade(); 
+            } 
+        });
+        prevCascade.addEventListener('click', () => { 
+            if(cascadeStep > 0) { 
+                cascadeStep--; 
+                updateCascade(); 
+            } 
+        });
+        updateCascade();
+
+        // --- Trigger Cards ---
+        document.querySelectorAll('.flip-card').forEach(card => {
+            card.addEventListener('click', () => card.classList.toggle('flipped'));
+            card.addEventListener('keypress', (e) => { 
+                if (e.key === 'Enter') card.classList.toggle('flipped'); 
+            });
+        });
+
+        // --- Air Trapping ---
+        document.getElementById('toggle-exhale').addEventListener('click', (e) => {
+            const isExhaling = document.getElementById('air-trap-bronchiole').classList.toggle('h-4');
+            document.getElementById('air-trap-alveolus').classList.toggle('scale-110');
+            e.target.textContent = isExhaling ? 'Simular Inspiração' : 'Simular Expiração';
+        });
+
+        // --- Drug Mechanism ---
+        document.getElementById('activate-drug').addEventListener('click', () => {
+            const molecule = document.getElementById('drug-molecule');
+            const receptor = document.getElementById('drug-receptor');
+            const muscle = document.getElementById('drug-muscle');
+            const explanation = document.getElementById('drug-explanation');
+            
+            molecule.style.transform = 'translateX(80px) translateY(-10px)';
+            explanation.textContent = 'O agonista β2 liga-se ao receptor, ativando a proteína Gs...';
+            
+            setTimeout(() => {
+                receptor.style.transform = 'scale(1.2)';
+                receptor.style.backgroundColor = '#F97316';
+                explanation.textContent = 'A proteína Gs ativa a adenilato ciclase, aumentando a produção de AMPc...';
+                
+                setTimeout(() => {
+                    muscle.style.width = '14rem';
+                    muscle.style.backgroundColor = '#FBCFE8';
+                    explanation.textContent = 'O AMPc ativa a proteína quinase A, que fosforila proteínas que levam ao relaxamento do músculo liso.';
+                    
+                    setTimeout(() => {
+                        molecule.style.transform = 'translateX(0) translateY(0)';
+                        receptor.style.transform = 'scale(1)';
+                        receptor.style.backgroundColor = '';
+                        muscle.style.width = '';
+                        muscle.style.backgroundColor = '';
+                        explanation.textContent = 'Clique no botão para ver como o agonista β2 se liga ao receptor, ativando a adenilato ciclase e aumentando o AMPc, o que resulta no relaxamento do músculo liso.';
+                    }, 2000);
+                }, 800);
+            }, 500);
+        });
+        
+        // --- Spirometry Chart ---
+        let spirometryChart;
+        const spirometryCtx = document.getElementById('spirometryChart')?.getContext('2d');
+        if (spirometryCtx) {
+            const chartData = {
+                labels: ['0s', '1s', '2s', '3s', '4s', '5s', '6s'],
+                datasets: [
+                    { 
+                        label: 'Normal (VEF1/CVF > 0.7)', 
+                        data: [0, 4.2, 4.8, 4.9, 5.0, 5.0, 5.0], 
+                        borderColor: 'var(--primary)', 
+                        tension: 0.2, 
+                        fill: false,
+                        borderWidth: 2
+                    },
+                    { 
+                        label: 'Obstrutivo (VEF1/CVF < 0.7)', 
+                        data: [0, 2.0, 2.8, 3.2, 3.5, 3.6, 3.7], 
+                        borderColor: 'var(--accent)', 
+                        tension: 0.4, 
+                        fill: false,
+                        borderWidth: 2
+                    }
+                ]
+            };
+            spirometryChart = new Chart(spirometryCtx, {
+                type: 'line', 
+                data: chartData,
+                options: {
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    animation: { 
+                        duration: 2000, 
+                        easing: 'easeInOutQuart' 
+                    },
+                    scales: { 
+                        y: { 
+                            title: { 
+                                display: true, 
+                                text: 'Volume (L)' 
+                            },
+                            min: 0,
+                            max: 6
+                        }, 
+                        x: { 
+                            title: { 
+                                display: true, 
+                                text: 'Tempo (s)' 
+                            } 
+                        } 
+                    },
+                    plugins: { 
+                        legend: { 
+                            position: 'bottom' 
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y + ' L';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Spirometry severity buttons
+            document.getElementById('spirometry-normal').addEventListener('click', () => {
+                spirometryChart.data.datasets[1].data = [0, 2.0, 2.8, 3.2, 3.5, 3.6, 3.7];
+                spirometryChart.data.datasets[1].label = 'Obstrutivo Leve (VEF1/CVF: 0.6-0.7)';
+                spirometryChart.update();
+            });
+            
+            document.getElementById('spirometry-mild').addEventListener('click', () => {
+                spirometryChart.data.datasets[1].data = [0, 1.8, 2.5, 2.9, 3.2, 3.3, 3.4];
+                spirometryChart.data.datasets[1].label = 'Obstrutivo Leve (VEF1/CVF: 0.6-0.7)';
+                spirometryChart.update();
+            });
+            
+            document.getElementById('spirometry-moderate').addEventListener('click', () => {
+                spirometryChart.data.datasets[1].data = [0, 1.5, 2.0, 2.3, 2.5, 2.6, 2.7];
+                spirometryChart.data.datasets[1].label = 'Obstrutivo Moderado (VEF1/CVF: 0.4-0.6)';
+                spirometryChart.update();
+            });
+            
+            document.getElementById('spirometry-severe').addEventListener('click', () => {
+                spirometryChart.data.datasets[1].data = [0, 1.0, 1.4, 1.6, 1.7, 1.8, 1.9];
+                spirometryChart.data.datasets[1].label = 'Obstrutivo Grave (VEF1/CVF: <0.4)';
+                spirometryChart.update();
+            });
+        }
+    });
+    </script>
+</body>
+</html>
